@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CTINASSL Lab 01 - System Analysis for Security Assessment (AutoFix Hub)</title>
+    <!-- Mermaid CDN for dynamic high-res diagram rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script>mermaid.initialize({ 
+        startOnLoad: true, 
+        theme: 'neutral',
+        themeVariables: {
+            background: '#ffffff',
+            mainBkg: '#ffffff',
+            primaryColor: '#ffffff',
+            primaryTextColor: '#000000',
+            primaryBorderColor: '#000000',
+            lineColor: '#000000',
+            secondaryColor: '#ffffff',
+            tertiaryColor: '#ffffff',
+            edgeLabelBackground: '#ffffff',
+            clusterBkg: '#ffffff',
+            clusterBorder: '#64748b',
+            nodeBorder: '#000000'
+        }
+    });</script>
+    <style>
+        .edgeLabel, .edgeLabel span, .label, .nodeLabel {
+            background-color: #ffffff !important;
+            background: #ffffff !important;
+        }
+        .edgeLabel rect {
+            fill: #ffffff !important;
+            stroke: none !important;
+        }
+        .node rect, .node circle, .node polygon {
+            fill: #ffffff !important;
+            stroke: #000000 !important;
+        }
+        .cluster rect {
+            fill: #ffffff !important;
+            stroke: #64748b !important;
+            stroke-dasharray: 4 4 !important;
+        }
+        body {
+            background-color: #ffffff;
+        }
+        @page {
+            size: A4;
+            margin: 20mm;
+        }
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            color: #111;
+            line-height: 1.5;
+            background-color: #f8fafc;
+            margin: 0;
+            padding: 20px;
+        }
+        .page-container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 40px 50px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border-radius: 4px;
+        }
+        @media print {
+            body {
+                background: #ffffff;
+                padding: 0;
+            }
+            .page-container {
+                box-shadow: none;
+                padding: 0;
+                max-width: 100%;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+        .header-bar {
+            background-color: #0b4f71;
+            color: #ffffff;
+            text-align: center;
+            padding: 10px;
+            font-weight: bold;
+            font-size: 14pt;
+            letter-spacing: 0.5px;
+            border-top-left-radius: 4px;
+            border-top-right-radius: 4px;
+        }
+        .sub-header-bar {
+            background-color: #16697a;
+            color: #ffffff;
+            text-align: center;
+            padding: 7px;
+            font-weight: bold;
+            font-size: 12pt;
+            letter-spacing: 0.5px;
+        }
+        .meta-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 25px;
+            border: 1px solid #000;
+        }
+        .meta-table td {
+            border: 1px solid #000;
+            padding: 8px 12px;
+            font-size: 11pt;
+            vertical-align: top;
+        }
+        h2.section-title {
+            font-size: 13pt;
+            font-weight: bold;
+            color: #0b4f71;
+            border-bottom: 2px solid #0b4f71;
+            padding-bottom: 4px;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+        }
+        h3.sub-title {
+            font-size: 11.5pt;
+            font-weight: bold;
+            color: #222;
+            margin-top: 18px;
+            margin-bottom: 8px;
+        }
+        p {
+            text-align: justify;
+            text-justify: inter-word;
+            font-size: 11pt;
+            margin-bottom: 12px;
+        }
+        ul, ol {
+            font-size: 11pt;
+            margin-bottom: 14px;
+            padding-left: 25px;
+        }
+        li {
+            margin-bottom: 5px;
+        }
+        table.data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 18px 0;
+            font-size: 10pt;
+        }
+        table.data-table th {
+            background-color: #dbeafe;
+            color: #1e3a8a;
+            font-weight: bold;
+            border: 1px solid #64748b;
+            padding: 8px 10px;
+            text-align: left;
+        }
+        table.data-table td {
+            border: 1px solid #94a3b8;
+            padding: 7px 10px;
+            vertical-align: top;
+        }
+        table.data-table tr:nth-child(even) {
+            background-color: #f8fafc;
+        }
+        .sensitivity-restricted {
+            font-weight: bold;
+            color: #b45309;
+        }
+        .sensitivity-highly {
+            font-weight: bold;
+            color: #b91c1c;
+        }
+        .sensitivity-critical {
+            font-weight: bold;
+            color: #7c2d12;
+            background: #ffedd5;
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+        .diagram-box {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        .figure-caption {
+            font-style: italic;
+            font-weight: bold;
+            font-size: 10.5pt;
+            color: #334155;
+            margin-top: 10px;
+            display: block;
+        }
+        .action-bar {
+            position: sticky;
+            top: 10px;
+            z-index: 1000;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+        .btn {
+            background: #0b4f71;
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+            font-family: sans-serif;
+            font-size: 13px;
+        }
+        .btn:hover {
+            background: #083750;
+        }
+        .btn-copy {
+            background: #059669;
+        }
+        .btn-copy:hover {
+            background: #047857;
+        }
+    </style>
+</head>
+<body>
+
+<div class="action-bar no-print">
+    <button class="btn btn-copy" onclick="copyDocument()">📋 Copy All for MS Word / Google Docs</button>
+    <button class="btn" onclick="window.print()">🖨️ Print or Save as PDF</button>
+</div>
+
+<div class="page-container" id="printable-content">
+
+    <!-- Document Header -->
+    <div class="header-bar">
+        CTINASSL | INFORMATION ASSURANCE AND SECURITY LABORATORY
+    </div>
+    <div class="sub-header-bar">
+        LABORATORY ACTIVITY #1: SYSTEM ANALYSIS FOR SECURITY ASSESSMENT
+    </div>
+
+    <table class="meta-table">
+        <tr>
+            <td style="width: 50%;"><b>Date:</b> November 8, 2026</td>
+            <td style="width: 50%;"><b>Group No.:</b> Group 1</td>
+        </tr>
+        <tr>
+            <td colspan="2">
+                <b>Group Members:</b><br/>
+                1. __________________________________________________<br/>
+                2. __________________________________________________<br/>
+                3. __________________________________________________<br/>
+                4. __________________________________________________
+            </td>
+        </tr>
+        <tr>
+            <td colspan="2">
+                <b>Live Website:</b> <a href="http://multitenant.infinityfree.me" target="_blank">http://multitenant.infinityfree.me</a>
+            </td>
+        </tr>
+        <tr>
+            <td colspan="2">
+                <b>Source Code Repository / Location:</b> <code>c:\Users\JB\Downloads\multitenant.infinityfree.me\htdocs</code>
+            </td>
+        </tr>
+    </table>
+
+    <!-- A. Project Description -->
+    <h2 class="section-title">A. Project Description</h2>
+    <p>
+        The <b>AutoFix Hub</b> is a multi-tenant cloud-hosted automotive repair shop management and service booking platform designed to streamline and modernize garage operations. Its purpose is to transition independent auto repair shops from traditional manual clipboards to a centralized digital ecosystem. The system supports multi-tenant SaaS capabilities, enabling multiple automotive service centers to maintain isolated workspaces, customized storefronts, employee rosters, dynamic service catalogs, real-time bay utilization, parts inventory, and digital billing workflows, while offering vehicle owners a dedicated mobile tracking and appointment scheduling portal. Its intended users are platform Super Administrators, shop owners, shop managers, cashiers, mechanics, and registered vehicle owners (customers), with permissions strictly bounded by assigned organizational roles.
+    </p>
+    <p>
+        The system handles user and staff account credentials, tenant business verification records (DTI permits, business certificates, government IDs), customer personally identifiable information (PII), vehicle records (plate numbers, make, model), work orders, diagnostic notes, repair timeline updates, parts inventory records, invoices, GCash and cash payment references, system audit logs, and automated database backups. The technology stack consists of PHP 8.x using PHP Data Objects (PDO) and a MySQL database operating on the MyISAM engine. The frontend leverages HTML5, modern CSS with glassmorphism design, Vanilla JavaScript, FontAwesome, Tesseract.js (OCR), and jsPDF. Mobile access is provided via an Android APK (<code>AutofixHub.apk</code>) connecting to a centralized REST API (<code>api-mobile.php</code>). The application is hosted under InfinityFree shared cloud infrastructure with Brevo API integration for OTP verification. If operational, 24 hours of unavailability would immediately paralyze garage operations, preventing mechanics from accessing repair orders, halting cashier checkout, leaving vehicle owners unable to check repair milestones, and inflicting substantial financial and reputational losses.
+    </p>
+
+    <!-- B. Scope and Limitation -->
+    <h2 class="section-title">B. Scope and Limitation</h2>
+    <p>
+        The primary focus of this study is to perform a comprehensive architectural and information security analysis of the AutoFix Hub multi-tenant management system. The system is designed to transition traditional, fragmented auto repair procedures into a secure, semi-automated, privacy-compliant digital environment.
+    </p>
+    <p>
+        <b>In-Scope:</b> The scope covers all core administrative, tenant, and customer-facing web and mobile modules:
+    </p>
+    <ul>
+        <li><b>Super Admin Portal (<code>dashboard.php</code>):</b> Platform subscription management, tenant onboarding verification, audit trail review, and manual/automated database backup generation.</li>
+        <li><b>Tenant Shop Portal (<code>tenant-dashboard.php</code>, <code>shop.php</code>):</b> Role-based operations (Owner, Manager, Cashier, Mechanic), bay scheduling, work orders, service menu customization, and parts inventory control.</li>
+        <li><b>Customer Interfaces & Mobile API (<code>customer-portal.php</code>, <code>api-mobile.php</code>):</b> Customer authentication, OTP verification, vehicle registration, service booking, real-time timeline tracking, estimate approvals, and payment reference submission.</li>
+        <li><b>Data Storage & Infrastructure:</b> Centralized MySQL database (<code>if0_40809635_2ndterm</code>), server-side backups (<code>/backups/</code>), and physical file upload repositories (<code>/uploads/</code>).</li>
+        <li><b>External Integrations:</b> Brevo REST API for transactional OTP dispatching, QR Server API for mobile app deployment, and Tesseract.js for document OCR.</li>
+    </ul>
+    <p>
+        <b>Out-of-Scope & Limitations:</b>
+    </p>
+    <ul>
+        <li><b>Hosting Infrastructure Internals:</b> Physical server hardware, hypervisor configurations, and network perimeter firewalls managed solely by InfinityFree / iFastNet are out of scope.</li>
+        <li><b>Live Payment Gateway Settlement:</b> The system does not integrate direct bank API settlement or automated webhooks (e.g., PayMongo, official GCash Merchant API); all GCash and bank transactions are handled via customer reference number submission and manual cashier confirmation.</li>
+        <li><b>Hardware Diagnostics:</b> The system does not connect directly to On-Board Diagnostics (OBD-II) vehicle scanners, IoT workshop telemetry, or automated bay lift hardware.</li>
+        <li><b>Database Constraints:</b> Due to shared hosting constraints, the database uses the MyISAM engine, requiring transactional integrity and foreign-key relational constraints to be handled at the PHP application layer rather than natively by the database engine.</li>
+    </ul>
+
+    <!-- C. Data Flow Diagram (DFD) -->
+    <h2 class="section-title">C. Data Flow Diagrams (DFD)</h2>
+    
+    <h3 class="sub-title">1. Level 0 Context Diagram</h3>
+    <p>The Level 0 Context Diagram depicts AutoFix Hub as a single central process interacting with external user roles, customers, and external web APIs.</p>
+    <div class="diagram-box">
+        <!-- Exact Vector SVG with 100% Guaranteed Crisp Arrowheads -->
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 950 600" width="100%" height="auto" style="background-color: #ffffff; font-family: 'Times New Roman', Arial, sans-serif; max-width: 900px; margin: 0 auto; display: block;">
+          <defs>
+            <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#000000" />
+            </marker>
+          </defs>
+          <rect x="50" y="50" width="130" height="85" rx="15" ry="15" fill="#ffffff" stroke="#000000" stroke-width="1.5" />
+          <text x="115" y="95" font-size="14" font-weight="bold" text-anchor="middle" dominant-baseline="middle">Manager</text>
+          <rect x="770" y="50" width="130" height="85" rx="15" ry="15" fill="#ffffff" stroke="#000000" stroke-width="1.5" />
+          <text x="835" y="95" font-size="14" font-weight="bold" text-anchor="middle" dominant-baseline="middle">Mechanic</text>
+          <rect x="45" y="240" width="145" height="90" rx="15" ry="15" fill="#ffffff" stroke="#000000" stroke-width="1.5" />
+          <text x="117" y="270" font-size="12" font-weight="bold" text-anchor="middle">Payment Channels</text>
+          <text x="117" y="286" font-size="11" font-weight="bold" text-anchor="middle">(PayMongo Mock /</text>
+          <text x="117" y="302" font-size="11" font-weight="bold" text-anchor="middle">GCash / Maya / Bank)</text>
+          <circle cx="475" cy="285" r="70" fill="#ffffff" stroke="#000000" stroke-width="1.5" />
+          <text x="475" y="278" font-size="13" font-weight="bold" text-anchor="middle">AutoFix Hub</text>
+          <text x="475" y="297" font-size="12" text-anchor="middle">Proposed System</text>
+          <rect x="50" y="430" width="130" height="85" rx="15" ry="15" fill="#ffffff" stroke="#000000" stroke-width="1.5" />
+          <text x="115" y="475" font-size="14" font-weight="bold" text-anchor="middle" dominant-baseline="middle">Cashier</text>
+          <rect x="770" y="430" width="135" height="85" rx="15" ry="15" fill="#ffffff" stroke="#000000" stroke-width="1.5" />
+          <text x="837" y="465" font-size="13" font-weight="bold" text-anchor="middle">Customer /</text>
+          <text x="837" y="485" font-size="13" font-weight="bold" text-anchor="middle">Vehicle Owner</text>
+          <path d="M 180 85 L 450 85 L 450 215" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrowhead)" />
+          <rect x="200" y="70" width="225" height="15" fill="#ffffff" />
+          <text x="312" y="81" font-size="10.5" text-anchor="middle">User management, Service setup, Reports</text>
+          <path d="M 430 223 L 430 110 L 180 110" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrowhead)" />
+          <rect x="200" y="115" width="200" height="15" fill="#ffffff" />
+          <text x="300" y="126" font-size="10.5" text-anchor="middle">System logs, Analytics, Audit trails</text>
+          <path d="M 770 85 L 500 85 L 500 215" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrowhead)" />
+          <rect x="525" y="70" width="225" height="15" fill="#ffffff" />
+          <text x="637" y="81" font-size="10.5" text-anchor="middle">Diagnostic notes, Repair status, Availability</text>
+          <path d="M 520 223 L 520 110 L 770 110" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrowhead)" />
+          <rect x="530" y="115" width="220" height="15" fill="#ffffff" />
+          <text x="640" y="126" font-size="10.5" text-anchor="middle">Assigned repair jobs, Vehicle specifications</text>
+          <path d="M 190 270 L 405 270" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrowhead)" />
+          <rect x="210" y="257" width="165" height="15" fill="#ffffff" />
+          <text x="292" y="268" font-size="10.5" text-anchor="middle">Payment authorization / requests</text>
+          <path d="M 405 300 L 190 300" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrowhead)" />
+          <rect x="195" y="305" width="190" height="24" fill="#ffffff" />
+          <text x="292" y="316" font-size="10.5" text-anchor="middle">Transaction settlement & confirmation</text>
+          <text x="292" y="327" font-size="10" text-anchor="middle">(Card, GCash, Maya, Bank)</text>
+          <path d="M 180 455 L 430 455 L 430 355" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrowhead)" />
+          <rect x="190" y="442" width="235" height="15" fill="#ffffff" />
+          <text x="307" y="453" font-size="10.5" text-anchor="middle">Booking creation, Customer validation, Billing</text>
+          <path d="M 450 355 L 450 480 L 180 480" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrowhead)" />
+          <rect x="195" y="485" width="225" height="15" fill="#ffffff" />
+          <text x="307" y="496" font-size="10.5" text-anchor="middle">Work order list, Vehicle info, Invoice status</text>
+          <path d="M 770 455 L 520 455 L 520 355" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrowhead)" />
+          <rect x="525" y="442" width="230" height="24" fill="#ffffff" />
+          <text x="640" y="453" font-size="10.5" text-anchor="middle">Registration details, Booking requests,</text>
+          <text x="640" y="465" font-size="10.5" text-anchor="middle">Estimate approvals, Payment references</text>
+          <path d="M 500 355 L 500 485 L 770 485" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrowhead)" />
+          <rect x="525" y="490" width="230" height="24" fill="#ffffff" />
+          <text x="640" y="501" font-size="10.5" text-anchor="middle">Booking confirmation, Invoices,</text>
+          <text x="640" y="513" font-size="10.5" text-anchor="middle">Repair timeline status</text>
+        </svg>
+        <span class="figure-caption">Figure 1: Level 0 Data Flow Diagram of the Proposed AutoFix Hub System</span>
+    </div>
+
+    <h3 class="sub-title">2. Level 1 Data Flow Diagram</h3>
+    <p>The Level 1 DFD decomposes the system into seven major internal processes, seven significant data stores, and explicit trust boundaries spanning public clients, staff tiers, application logic, and databases.</p>
+    <div class="diagram-box">
+        <div class="mermaid">
+flowchart TD
+    subgraph TB1 ["Trust Boundary 1: Untrusted Public Internet"]
+        GUEST[Guest / Public Visitor]
+        CLIENT_APP[Customer Mobile App / Browser]
+    end
+
+    subgraph TB2 ["Trust Boundary 2: Tenant & Staff Zone"]
+        STAFF[Shop Staff: Manager, Cashier, Mechanic]
+        OWNER[Shop Owner]
+        SUPER[Super Administrator]
+    end
+
+    subgraph TB3 ["Trust Boundary 3: Web Application & Business Logic Tier"]
+        P1["1.0 Authentication & Tenant Isolation"]
+        P2["2.0 Customer & Garage Management"]
+        P3["3.0 Appointment & Service Bay Scheduling"]
+        P4["4.0 Repair Job & Timeline Tracking"]
+        P5["5.0 Inventory & Parts Management"]
+        P6["6.0 Billing, Invoicing & Payments"]
+        P7["7.0 Platform Oversight & DB Backup"]
+    end
+
+    subgraph TB4 ["Trust Boundary 4: Data Tier (MySQL MyISAM & Storage)"]
+        D1[("D1: Users & Roles")]
+        D2[("D2: Tenants & KYC Docs")]
+        D3[("D3: Customers & Vehicles")]
+        D4[("D4: Appointments & Repair Jobs")]
+        D5[("D5: Inventory & Services")]
+        D6[("D6: Payments & Invoices")]
+        D7[("D7: Audit Logs & Backup Dumps")]
+    end
+
+    subgraph TB5 ["Trust Boundary 5: Third-Party Cloud Services"]
+        BREVO[Brevo SMTP / API]
+        QR_API[QR Server API]
+    end
+
+    CLIENT_APP -->|Registration & Credentials| P1
+    STAFF -->|Staff Login| P1
+    SUPER -->|Admin Login| P1
+    P1 <-->|Read / Verify Credentials & Tenant Context| D1
+    P1 -->|Log Auth Activity| D7
+    P1 -->|Send OTP Verification| BREVO
+
+    CLIENT_APP -->|Customer Profile & Vehicle Details| P2
+    P2 <-->|CRUD Customer & Vehicle Data| D3
+
+    CLIENT_APP -->|Submit Booking Request| P3
+    STAFF -->|Assign Bay & Schedule| P3
+    P3 <-->|Read / Write Appointments| D4
+
+    STAFF -->|Update Timeline, Assign Mechanic| P4
+    P4 <-->|Update Repair Milestones| D4
+    P4 -->|Fetch Parts Used| D5
+    P4 -->|Send Progress Update| CLIENT_APP
+
+    STAFF -->|Adjust Stock, Add Items| P5
+    P5 <-->|Manage Parts Catalog| D5
+
+    CLIENT_APP -->|Submit Payment Proof / Ref| P6
+    STAFF -->|Process Cash / GCash Payment| P6
+    P6 <-->|Generate Invoices & Receipts| D6
+    P6 -->|Update Job Payment Status| D4
+
+    SUPER -->|Trigger Backup / Approve Tenants| P7
+    OWNER -->|Submit Business Proof & Permits| P7
+    P7 <-->|Verify KYC & Tenants| D2
+    P7 -->|Dump Database Snapshot| D7
+    P7 -->|Generate Shop QR| QR_API
+        </div>
+        <span class="figure-caption">Figure 2: Level 1 Data Flow Diagram with Trust Boundaries and Internal Data Stores</span>
+    </div>
+
+    <!-- D. Asset Inventory -->
+    <h2 class="section-title">D. Asset Inventory</h2>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th style="width: 10%;">Asset ID</th>
+                <th style="width: 25%;">Information Asset</th>
+                <th style="width: 45%;">What it contains</th>
+                <th style="width: 20%;">Sensitivity</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><b>A-001</b></td>
+                <td>User Accounts & Credentials</td>
+                <td>Usernames, employee emails, Bcrypt password hashes, active PHP session tokens, and OTP codes.</td>
+                <td><span class="sensitivity-restricted">Restricted</span></td>
+            </tr>
+            <tr>
+                <td><b>A-002</b></td>
+                <td>Customer Personal Information (PII)</td>
+                <td>Customer full names, contact mobile numbers, email addresses, and account links.</td>
+                <td><span class="sensitivity-restricted">Restricted</span></td>
+            </tr>
+            <tr>
+                <td><b>A-003</b></td>
+                <td>Vehicle & Garage Records</td>
+                <td>Vehicle license plate numbers, chassis/make/model, manufactured year, and linked ownership history.</td>
+                <td><span class="sensitivity-restricted">Restricted</span></td>
+            </tr>
+            <tr>
+                <td><b>A-004</b></td>
+                <td>Repair Job & Service Records</td>
+                <td>Work orders, mechanic diagnosis, service bay allocations, timeline progress notes, and vehicle checklists.</td>
+                <td>Internal</td>
+            </tr>
+            <tr>
+                <td><b>A-005</b></td>
+                <td>Financial & Billing Records</td>
+                <td>Customer invoices, repair costs, downpayments, GCash transaction references, and payment proof images.</td>
+                <td><span class="sensitivity-restricted">Restricted</span></td>
+            </tr>
+            <tr>
+                <td><b>A-006</b></td>
+                <td>Tenant Business & KYC Records</td>
+                <td>Business permits, DTI registration certificates, government ID photos, owner personal data, and lease contracts.</td>
+                <td><span class="sensitivity-highly">Highly Restricted</span></td>
+            </tr>
+            <tr>
+                <td><b>A-007</b></td>
+                <td>System Configuration & Secrets</td>
+                <td>Remote database credentials (<code>DB_USER</code>, <code>DB_PASS</code>), Brevo API keys, file storage paths, and master keys.</td>
+                <td><span class="sensitivity-highly">Highly Restricted</span></td>
+            </tr>
+            <tr>
+                <td><b>A-008</b></td>
+                <td>Source Code & Database Structure</td>
+                <td>Core PHP application files, mobile API controllers, database setup scripts (<code>setup-database.php</code>), and table schemas.</td>
+                <td>Internal</td>
+            </tr>
+            <tr>
+                <td><b>A-009</b></td>
+                <td>System Logs & Audit Trails</td>
+                <td>User activity records, login timestamps, tenant registration logs, payment processing traces, and <code>db_error.log</code>.</td>
+                <td>Internal / Restricted</td>
+            </tr>
+            <tr>
+                <td><b>A-010</b></td>
+                <td>Database Backups & Snapshots</td>
+                <td>Full <code>.sql</code> database dumps generated automatically on login or manually, containing copies of all database tables.</td>
+                <td><span class="sensitivity-highly">Highly Restricted</span></td>
+            </tr>
+            <tr>
+                <td><b>A-011</b></td>
+                <td>Mobile Client Package (<code>AutofixHub.apk</code>)</td>
+                <td>Compiled Android application binary, endpoint URLs, and public assets distributed to clients.</td>
+                <td>Public</td>
+            </tr>
+            <tr>
+                <td><b>A-012</b></td>
+                <td>System Availability & Infrastructure</td>
+                <td>Web hosting service, MySQL database connectivity, domain DNS, and transactional email deliverability.</td>
+                <td><span class="sensitivity-critical">Business Critical</span></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- E. Entry-Point List -->
+    <h2 class="section-title">E. Entry-Point List</h2>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th style="width: 25%;">Entry-point Group</th>
+                <th style="width: 40%;">Actual Files / Paths</th>
+                <th style="width: 35%;">Purpose</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><b>Public Storefront & Landing</b></td>
+                <td><code>/index.php</code><br/><code>/shop.php</code><br/><code>/customer-portal.php</code></td>
+                <td>Homepage, individual tenant storefronts by slug/ID, and APK download gateway.</td>
+            </tr>
+            <tr>
+                <td><b>Registration & Onboarding</b></td>
+                <td><code>/customer-register.php</code><br/><code>/checkout.php</code><br/><code>/onboarding-success.php</code></td>
+                <td>Customer self-registration, new shop onboarding, plan subscription checkout, and business document uploads.</td>
+            </tr>
+            <tr>
+                <td><b>Authentication & Verification</b></td>
+                <td><code>/login.php</code><br/><code>/verify-email.php</code><br/><code>/customer-verify.php</code></td>
+                <td>Multi-role web login, session termination, OTP validation, and email confirmation.</td>
+            </tr>
+            <tr>
+                <td><b>Super Admin Portal</b></td>
+                <td><code>/dashboard.php</code></td>
+                <td>Platform oversight, tenant approvals, subscription plan modification, audit log inspection, and manual backup triggers.</td>
+            </tr>
+            <tr>
+                <td><b>Tenant Shop Portal</b></td>
+                <td><code>/tenant-dashboard.php</code></td>
+                <td>Staff operations, work order management, bay scheduling, mechanic assignments, inventory, and sales reports.</td>
+            </tr>
+            <tr>
+                <td><b>Customer Web Interactions</b></td>
+                <td><code>/customer-payment.php</code><br/><code>/customer-approval.php</code><br/><code>/customer-agreement.php</code></td>
+                <td>Customer payment proof uploads, digital estimate approvals, and service terms acceptance.</td>
+            </tr>
+            <tr>
+                <td><b>Mobile Application REST API</b></td>
+                <td><code>/api-mobile.php</code></td>
+                <td>Unified JSON endpoint for mobile authentication, booking, live timeline tracking, and vehicle garage CRUD.</td>
+            </tr>
+            <tr>
+                <td><b>File Management & Uploads</b></td>
+                <td><code>/uploads/</code><br/><code>/uploads/tenants/</code><br/><code>/uploads/profiles/</code></td>
+                <td>Storage destination for business permits, government IDs, profile pictures, and payment receipts.</td>
+            </tr>
+            <tr>
+                <td><b>Transactional Email Service</b></td>
+                <td><code>/mailer-service.php</code><br/><code>/mail-config.php</code></td>
+                <td>Outbound cURL HTTP requests to Brevo API for OTPs and notifications.</td>
+            </tr>
+            <tr>
+                <td><b>Maintenance & Setup Tools</b></td>
+                <td><code>/setup-database.php</code><br/><code>/migrate-db.php</code><br/><code>/fix-erd-relationships.php</code><br/><code>/check-db-schema.php</code></td>
+                <td>Database schema initialization, table migrations, index creations, and foreign key logic patching.</td>
+            </tr>
+            <tr>
+                <td><b>Diagnostic & Debug Scripts</b></td>
+                <td><code>/debug_audit.php</code><br/><code>/debug-tables.php</code><br/><code>/debug_revenue.php</code><br/><code>/debug_tenants.php</code></td>
+                <td>Developer diagnostic scripts querying live database tables and logging data directly to HTTP responses.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- F. User / Role Matrix -->
+    <h2 class="section-title">F. User / Role Matrix</h2>
+    
+    <h3 class="sub-title">1. Use Case & Actor Diagram</h3>
+    <div class="diagram-box">
+        <div class="mermaid">
+flowchart LR
+    subgraph Actors
+        G[Guest]
+        C[Customer]
+        M[Mechanic]
+        K[Cashier]
+        MN[Manager]
+        O[Owner]
+        A[Super Admin]
+    end
+
+    subgraph UseCases ["System Functional Capabilities"]
+        UC1[Browse Public Storefront & Pricing]
+        UC2[Register Account & Manage Garage]
+        UC3[Book Appointment & Track Timeline]
+        UC4[Submit Payment Reference / Proof]
+        UC5[Update Repair Job Milestones & Notes]
+        UC6[Assign Mechanics & Service Bays]
+        UC7[Manage Inventory Stock Levels]
+        UC8[Generate Invoices & Process Payments]
+        UC9[Manage Staff Roster & Shop Branding]
+        UC10[Tenant Approvals & System DB Backups]
+    end
+
+    G --> UC1
+    C --> UC1
+    C --> UC2
+    C --> UC3
+    C --> UC4
+
+    M --> UC5
+    MN --> UC5
+    MN --> UC6
+    MN --> UC7
+
+    K --> UC8
+
+    O --> UC6
+    O --> UC7
+    O --> UC8
+    O --> UC9
+
+    A --> UC10
+        </div>
+        <span class="figure-caption">Figure 3: System Use Cases and User Role Interaction Mapping</span>
+    </div>
+
+    <h3 class="sub-title">2. Role Permissions Table</h3>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th style="width: 15%;">Role</th>
+                <th style="width: 25%;">Read</th>
+                <th style="width: 15%;">Create</th>
+                <th style="width: 20%;">Update</th>
+                <th style="width: 10%;">Delete</th>
+                <th style="width: 15%;">Execute / Admin</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><b>Guest</b></td>
+                <td>Public shop info, service menu, pricing, APK download link.</td>
+                <td>Registration requests.</td>
+                <td>—</td>
+                <td>—</td>
+                <td>Execute: View public pages, download app.</td>
+            </tr>
+            <tr>
+                <td><b>Registered Customer</b></td>
+                <td>Own profile, own registered vehicles, own repair jobs, timeline updates, invoices.</td>
+                <td>Vehicle entries, bookings, estimate approvals, payment proof.</td>
+                <td>Own profile details, vehicle specifications, appointment cancellation.</td>
+                <td>Own vehicles (mobile).</td>
+                <td>Execute: Mobile portal, tracking, OTP verification.</td>
+            </tr>
+            <tr>
+                <td><b>Mechanic</b></td>
+                <td>Assigned repair jobs, vehicle details, service bays, personal shift schedule.</td>
+                <td>Timeline progress updates, diagnostic notes, parts used.</td>
+                <td>Job milestones (In Progress / Completed), personal shift requests.</td>
+                <td>—</td>
+                <td>Execute: Technical milestone updates.</td>
+            </tr>
+            <tr>
+                <td><b>Cashier</b></td>
+                <td>Customer invoices, repair balances, appointment payment statuses, service pricing.</td>
+                <td>Customer payment entries, official receipts, payment logs.</td>
+                <td>Payment status (PAID/PARTIAL), transaction references.</td>
+                <td>—</td>
+                <td>Execute: Billing, invoice generation, checkout.</td>
+            </tr>
+            <tr>
+                <td><b>Shop Manager</b></td>
+                <td>All shop work orders, service bays, mechanics' schedules, parts inventory, bookings.</td>
+                <td>New repair jobs, bay assignments, purchase orders.</td>
+                <td>Job statuses, bay utilization, mechanic assignments, inventory levels.</td>
+                <td>Draft bookings.</td>
+                <td>Execute: Workshop floor dispatching & oversight.</td>
+            </tr>
+            <tr>
+                <td><b>Shop Owner</b></td>
+                <td>Complete tenant records, financial analytics, revenue reports, staff user accounts, audit trails.</td>
+                <td>Staff user accounts, custom services, shop branding.</td>
+                <td>Shop profile, custom styling, staff permissions, GCash credentials.</td>
+                <td>Inactive staff accounts.</td>
+                <td><b>Admin:</b> Full tenant administrative management.</td>
+            </tr>
+            <tr>
+                <td><b>Super Administrator</b></td>
+                <td>System-wide operational records, all tenant data, platform revenue, subscription plans, audit logs.</td>
+                <td>Subscription plans, manual system backups, bootstrap accounts.</td>
+                <td>Tenant approval status, plan pricing, platform configurations.</td>
+                <td>Rejected tenants, invalid backups.</td>
+                <td><b>Admin:</b> Unrestricted system-wide administration.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- G. External Dependency List -->
+    <h2 class="section-title">G. External Dependency List</h2>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th style="width: 25%;">External Dependency</th>
+                <th style="width: 40%;">Purpose in the System</th>
+                <th style="width: 35%;">What happens if unavailable?</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><b>InfinityFree Hosting</b></td>
+                <td>Hosts the Apache web server and PHP execution runtime hosting all application scripts.</td>
+                <td>Users cannot access the system; web application and mobile API return HTTP timeouts or errors.</td>
+            </tr>
+            <tr>
+                <td><b>MySQL Database Service (<code>sql201.infinityfree.com</code>)</b></td>
+                <td>Stores and retrieves all relational database tables (users, tenants, repair orders, etc.).</td>
+                <td>All database-dependent operations fail; system crashes with fatal PDO connection exceptions.</td>
+            </tr>
+            <tr>
+                <td><b>Domain & DNS (<code>infinityfree.me</code>)</b></td>
+                <td>Resolves the domain name to the web server IP address.</td>
+                <td>Users and mobile clients cannot resolve the address, making the website unreachable.</td>
+            </tr>
+            <tr>
+                <td><b>Brevo Transactional Email API</b></td>
+                <td>Dispatches email verification codes (OTPs) and account notifications via HTTPS cURL requests.</td>
+                <td>Email-based verification fails; OTP codes are logged to fallback files (<code>mail_error.log</code>).</td>
+            </tr>
+            <tr>
+                <td><b>QR Server API (<code>api.qrserver.com</code>)</b></td>
+                <td>Dynamically generates QR codes on the customer portal for seamless mobile APK downloads.</td>
+                <td>QR codes fail to render visually; users must resort to direct hyperlink downloads for the APK.</td>
+            </tr>
+            <tr>
+                <td><b>Tesseract.js CDN</b></td>
+                <td>Provides client-side Optical Character Recognition (OCR) to parse uploaded business permits.</td>
+                <td>Automated document scanning fails; tenant business data must be entered manually.</td>
+            </tr>
+            <tr>
+                <td><b>jsPDF & AutoTable CDN</b></td>
+                <td>Generates client-side PDF invoices, repair estimates, and revenue reports in the browser.</td>
+                <td>PDF invoice downloading and printing fail to render.</td>
+            </tr>
+            <tr>
+                <td><b>Google Fonts & FontAwesome CDN</b></td>
+                <td>Delivers web typography (Outfit, Plus Jakarta Sans) and UI icons.</td>
+                <td>UI icons fail to render and fonts fall back to generic system sans-serif styles.</td>
+            </tr>
+            <tr>
+                <td><b>GCash (Manual / Mobile P2P)</b></td>
+                <td>Facilitates cashless downpayments and invoice settlements for customers.</td>
+                <td>Digital payment processing is interrupted; shops must revert strictly to cash payments.</td>
+            </tr>
+            <tr>
+                <td><b>PHP PDO Extension</b></td>
+                <td>Native PHP database abstraction layer executing prepared SQL queries.</td>
+                <td>Database connectivity fails completely across all PHP scripts.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- H. Assumptions List -->
+    <h2 class="section-title">H. Assumptions List</h2>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th style="width: 10%;">ID</th>
+                <th style="width: 45%;">Assumption / Unknown</th>
+                <th style="width: 45%;">What needs to be confirmed?</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><b>AS-01</b></td>
+                <td>The hosting environment isolates tenant data securely under shared infrastructure.</td>
+                <td>Confirm whether shared hosting allows symlink or local file inclusion across adjacent accounts.</td>
+            </tr>
+            <tr>
+                <td><b>AS-02</b></td>
+                <td>The live deployed files on <code>multitenant.infinityfree.me</code> match the local source code.</td>
+                <td>Compare checksums or Git commit history between local htdocs and the live FTP directory.</td>
+            </tr>
+            <tr>
+                <td><b>AS-03</b></td>
+                <td>The database credentials in <code>db-config.php</code> cannot be accessed by external parties.</td>
+                <td>Confirm that <code>db-config.php</code> is not served as plaintext during server misconfigurations.</td>
+            </tr>
+            <tr>
+                <td><b>AS-04</b></td>
+                <td>The website enforces HTTPS and proper transport security configurations.</td>
+                <td>Verify that HTTP strictly redirects to HTTPS and session cookies carry <code>Secure</code> flags.</td>
+            </tr>
+            <tr>
+                <td><b>AS-05</b></td>
+                <td>Database backup <code>.sql</code> files stored in <code>/backups/</code> are blocked from direct HTTP download.</td>
+                <td>Confirm that <code>.htaccess</code> blocks unauthenticated direct URL access to <code>/backups/*.sql</code>.</td>
+            </tr>
+            <tr>
+                <td><b>AS-06</b></td>
+                <td>Diagnostic and setup scripts are restricted from public execution.</td>
+                <td>Confirm whether scripts like <code>debug_db.php</code> or <code>setup-database.php</code> require active sessions.</td>
+            </tr>
+            <tr>
+                <td><b>AS-07</b></td>
+                <td>Uploaded business permits and government IDs are protected against file enumeration.</td>
+                <td>Verify that files in <code>/uploads/tenants/</code> cannot be guessed or scraped by unauthorized users.</td>
+            </tr>
+            <tr>
+                <td><b>AS-08</b></td>
+                <td>The MyISAM database engine does not compromise multi-tenant isolation.</td>
+                <td>Confirm that application-level query filters (<code>WHERE tenant_id = ?</code>) are strictly enforced.</td>
+            </tr>
+            <tr>
+                <td><b>AS-09</b></td>
+                <td>Role-based authorization is verified on every state-changing POST/GET request.</td>
+                <td>Confirm whether checking <code>$_SESSION['role']</code> prevents privilege escalation across tenants.</td>
+            </tr>
+            <tr>
+                <td><b>AS-10</b></td>
+                <td>Mobile API endpoints authenticate customer identity per request.</td>
+                <td>Verify whether <code>api-mobile.php</code> validates cryptographic session tokens rather than raw IDs.</td>
+            </tr>
+            <tr>
+                <td><b>AS-11</b></td>
+                <td>Only authorized platform administrators manage external service credentials.</td>
+                <td>Confirm ownership and access management of the Brevo SMTP account and hosting control panel.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- I. Synthesis Questions -->
+    <h2 class="section-title">I. Synthesis Questions</h2>
+    
+    <h3 class="sub-title">1. What are the three most important information assets, and what business or personal harm could result from their exposure, alteration, or loss?</h3>
+    <p>
+        The three most critical information assets in the AutoFix Hub system are:
+    </p>
+    <ol>
+        <li><b>Tenant Business & KYC Verification Records (Asset ID: A-006):</b> These contain highly sensitive business permits, DTI registration certificates, government ID photos, and owner personal information. If exposed, shop owners face identity theft, business impersonation, and severe regulatory violations under the Data Privacy Act of 2012 (RA 10173). If altered, unauthorized malicious shops could be approved onto the platform, deceiving consumers. Loss of these records prevents legal compliance audits.</li>
+        <li><b>User Accounts & System Credentials (Asset IDs: A-001 & A-007):</b> These include employee password hashes, session tokens, and database root credentials in <code>db-config.php</code>. If compromised, an attacker can gain total administrative control, alter invoice amounts, tamper with vehicle repair history, or orchestrate complete database defacement.</li>
+        <li><b>Database Backup SQL Snapshots (Asset ID: A-010):</b> Full database backups stored in <code>/backups/</code> contain complete plaintext dumps of all relational tables across all auto repair tenants. If exposed or downloaded by an unauthorized actor, it results in an immediate catastrophic breach of all tenant business data, customer contact info, and transaction histories.</li>
+    </ol>
+
+    <h3 class="sub-title">2. Identify at least three trust boundaries. Why does each boundary require explicit security controls?</h3>
+    <ol>
+        <li><b>Boundary 1: Untrusted Public Internet to Web Application Tier:</b> Users, mobile app clients, and potential attackers access the web server across untrusted public networks. This boundary requires strict input sanitization, parameterized PDO queries, and rate limiting to prevent SQL Injection, Cross-Site Scripting (XSS), and automated brute-force credential stuffing.</li>
+        <li><b>Boundary 2: Multi-Tenant Isolation Boundary (Tenant A vs. Tenant B):</b> In a multi-tenant shared database architecture, independent auto shops operate within the same physical tables. Explicit authorization controls (enforcing <code>WHERE tenant_id = ?</code>) are required to prevent Insecure Direct Object References (IDOR), ensuring that one shop owner or cashier cannot inspect, modify, or delete another shop's financial records or customer lists.</li>
+        <li><b>Boundary 3: Application Server to File Storage & Database Tier:</b> The boundary between application scripts and physical storage directories (e.g., <code>/backups/</code>, <code>/uploads/</code>). Explicit security controls (such as <code>.htaccess</code> rewrite rules and PHP session gating) are mandatory to ensure that raw SQL database dumps and confidential KYC identity images cannot be accessed directly via static HTTP URL requests.</li>
+    </ol>
+
+    <h3 class="sub-title">3. Which role has the broadest privileges? Is the access necessary and consistent with least privilege?</h3>
+    <p>
+        The <b>Super Administrator</b> has the broadest privileges in the system. This role possesses complete platform authority, including the ability to approve or suspend tenant shops, modify global subscription pricing, inspect audit trails across all shops, and generate, download, or purge full database SQL backups.
+    </p>
+    <p>
+        <i>Consistency with Least Privilege:</i> While extensive access is necessary for disaster recovery, billing administration, and platform maintenance, granting unmasked access to tenant-specific customer PII and raw database backups exceeds what is strictly necessary for daily platform operations. To align with the Principle of Least Privilege (PoLP), database backups should be encrypted at rest with keys inaccessible to standard application sessions, sensitive tenant customer details should be anonymized in global views, and critical destructive actions (such as shop deactivation or database drops) should require multi-factor authentication (MFA) or dual authorization.
+    </p>
+
+    <h3 class="sub-title">4. Which external dependency creates the greatest operational dependency? Explain without assigning a risk score yet.</h3>
+    <p>
+        The <b>Remote MySQL Database Service (<code>sql201.infinityfree.com</code>)</b> creates the single greatest operational dependency. While peripheral dependencies such as the Brevo API (email notifications) or QR Server API can fail without halting core repair operations, the MySQL database is the vital foundation of AutoFix Hub. Every critical function—user login, tenant storefront rendering, work order tracking, mechanic scheduling, and mobile API data retrieval—requires real-time communication with the database. If the remote database experiences network latency, connection exhaustion, or outage, the entire web application and mobile API immediately crash with fatal PDO exceptions, rendering the entire system completely unavailable across all shops.
+    </p>
+
+    <h3 class="sub-title">5. Which assumptions could materially change your analysis if proven false?</h3>
+    <p>
+        Several assumptions could drastically alter our security analysis if proven false:
+    </p>
+    <ul>
+        <li><b>Assumption AS-05 (Backup Directory Protection):</b> We assume that database backup files in <code>/backups/</code> are protected by server-level access controls. If this assumption is false and direct HTTP downloads are permitted, an unauthenticated attacker could download complete database snapshots directly.</li>
+        <li><b>Assumption AS-06 (Diagnostic Script Protection):</b> We assume that diagnostic scripts (e.g., <code>debug-tables.php</code>, <code>debug_db.php</code>, <code>setup-database.php</code>) are locked to Super Admins. If exposed publicly, attackers can inspect database schemas and trigger unauthorized migrations.</li>
+        <li><b>Assumption AS-10 (Mobile API Authentication):</b> We assume that <code>api-mobile.php</code> rigorously validates customer session tokens per request. If it relies solely on passed client IDs (e.g., <code>customer_id</code>), any user could access or delete other users' vehicle records by simply enumerating IDs.</li>
+        <li><b>Assumption AS-04 (HTTPS Transport Security):</b> We assume that all web and API traffic is encrypted via HTTPS. If plain HTTP is permitted, session cookies and credentials transmitted by mobile and browser clients can be intercepted over untrusted Wi-Fi networks.</li>
+    </ul>
+
+</div>
+
+<script>
+function copyDocument() {
+    const el = document.getElementById('printable-content');
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    try {
+        const successful = document.execCommand('copy');
+        if (successful) {
+            alert('Copied to clipboard! You can now paste directly into Microsoft Word or Google Docs with all formatting, tables, and colors preserved.');
+        } else {
+            alert('Failed to copy automatically. Please press Ctrl+A and Ctrl+C.');
+        }
+    } catch (err) {
+        alert('Please press Ctrl+A and Ctrl+C to copy.');
+    }
+}
+</script>
+
+</body>
+</html>
+
