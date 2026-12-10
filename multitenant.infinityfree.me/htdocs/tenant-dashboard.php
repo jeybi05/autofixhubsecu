@@ -1506,6 +1506,114 @@ try {
         exit;
       }
 
+      // --- DEMO DATA SEEDER ---
+      if ($_GET['action'] === 'seed_demo_jobs') {
+        if (strtoupper($role) !== 'OWNER') {
+          throw new Exception("Only the owner can seed demo data.");
+        }
+
+        $deleteJobs = $db->prepare("DELETE FROM repair_jobs WHERE tenant_id = ? AND notes LIKE 'Demo seed:%'");
+        $deleteJobs->execute([$tenant_id]);
+
+        $findService = $db->prepare("SELECT service_id FROM services WHERE tenant_id = ? AND status = 'ACTIVE' ORDER BY service_id ASC LIMIT 1");
+        $findService->execute([$tenant_id]);
+        $serviceId = (int)$findService->fetchColumn();
+        if (!$serviceId) {
+          $db->prepare("INSERT INTO services (tenant_id, service_name, description, price, status) VALUES (?, 'Diagnostic & Repair', 'Demo service', 1500.00, 'ACTIVE')")
+            ->execute([$tenant_id]);
+          $serviceId = (int)$db->lastInsertId();
+        }
+
+        $demoMechanics = [
+          ['Miguel Santos (Demo)', 'Engine Specialist'],
+          ['Andrea Cruz (Demo)', 'Electrical Specialist']
+        ];
+        $mechanicIds = [];
+        foreach ($demoMechanics as $mechanic) {
+          $findMechanic = $db->prepare("SELECT mechanic_id FROM mechanics WHERE tenant_id = ? AND full_name = ? LIMIT 1");
+          $findMechanic->execute([$tenant_id, $mechanic[0]]);
+          $mechanicId = (int)$findMechanic->fetchColumn();
+          if (!$mechanicId) {
+            $db->prepare("INSERT INTO mechanics (tenant_id, full_name, specialization, status) VALUES (?, ?, ?, 'AVAILABLE')")
+              ->execute([$tenant_id, $mechanic[0], $mechanic[1]]);
+            $mechanicId = (int)$db->lastInsertId();
+          }
+          $mechanicIds[] = $mechanicId;
+        }
+
+        $demoBays = ['Bay 1 (Demo)', 'Bay 2 (Demo)'];
+        $bayIds = [];
+        foreach ($demoBays as $bayName) {
+          $findBay = $db->prepare("SELECT bay_id FROM service_bays WHERE tenant_id = ? AND bay_name = ? LIMIT 1");
+          $findBay->execute([$tenant_id, $bayName]);
+          $bayId = (int)$findBay->fetchColumn();
+          if (!$bayId) {
+            $db->prepare("INSERT INTO service_bays (tenant_id, bay_name, status) VALUES (?, ?, 'AVAILABLE')")
+              ->execute([$tenant_id, $bayName]);
+            $bayId = (int)$db->lastInsertId();
+          }
+          $bayIds[] = $bayId;
+        }
+
+        $jobRows = [
+          ['IN_PROGRESS', 'Juan Dela Cruz (Demo)', 'ABC 1234', 'Toyota Vios', $mechanicIds[0], $bayIds[0], 2850.00, 'Oil leak inspection and brake repair'],
+          ['PENDING', 'Maria Santos (Demo)', 'XYZ 5678', 'Honda Civic', null, null, 1200.00, 'Battery check and engine diagnostics'],
+          ['COMPLETED', 'Carlos Reyes (Demo)', 'LMN 9012', 'Mitsubishi Montero Sport', $mechanicIds[1], $bayIds[1], 4200.00, 'Air-conditioning repair completed'],
+          ['CANCELLED', 'Ana Mendoza (Demo)', 'PQR 3456', 'Ford Ranger', null, null, 950.00, 'Customer cancelled scheduled repair']
+        ];
+
+        $jobColumns = $db->query("SHOW COLUMNS FROM repair_jobs")->fetchAll(PDO::FETCH_COLUMN);
+        $created = 0;
+        foreach ($jobRows as $jobRow) {
+          [$status, $customerName, $plateNo, $vehicleModel, $mechanicId, $bayId, $amount, $remarks] = $jobRow;
+
+          $columns = ['tenant_id', 'customer_id', 'vehicle_id', 'service_id', 'mechanic_id', 'bay_id', 'status', 'total_amount', 'notes', 'created_at', 'updated_at'];
+          $placeholders = ['?', 'NULL', 'NULL', '?', '?', '?', '?', '?', '?', 'NOW()', 'NOW()'];
+          $values = [$tenant_id, $serviceId, $mechanicId, $bayId, $status, $amount];
+          $values[] = 'Demo seed:' . $remarks;
+
+          if (in_array('walkin_name', $jobColumns, true)) {
+            $columns[] = 'walkin_name';
+            $placeholders[] = '?';
+            $values[] = $customerName;
+          }
+          if (in_array('walkin_plate', $jobColumns, true)) {
+            $columns[] = 'walkin_plate';
+            $placeholders[] = '?';
+            $values[] = $plateNo;
+          }
+          if (in_array('walkin_model', $jobColumns, true)) {
+            $columns[] = 'walkin_model';
+            $placeholders[] = '?';
+            $values[] = $vehicleModel;
+          }
+          if (in_array('payment_status', $jobColumns, true)) {
+            $columns[] = 'payment_status';
+            $placeholders[] = "'UNPAID'";
+          }
+          if (in_array('started_at', $jobColumns, true)) {
+            $columns[] = 'started_at';
+            $placeholders[] = ($status === 'IN_PROGRESS' || $status === 'COMPLETED') ? 'NOW()' : 'NULL';
+          }
+          if (in_array('completed_at', $jobColumns, true)) {
+            $columns[] = 'completed_at';
+            $placeholders[] = ($status === 'COMPLETED') ? 'NOW()' : 'NULL';
+          }
+
+          $sql = "INSERT INTO repair_jobs (" . implode(', ', $columns) . ") VALUES (" . implode(', ', $placeholders) . ")";
+          $stmt = $db->prepare($sql);
+          $stmt->execute($values);
+          $created++;
+        }
+
+        echo json_encode([
+          'status' => 'success',
+          'message' => "Seeded {$created} dummy repair jobs.",
+          'counts' => ['IN_PROGRESS' => 1, 'PENDING' => 1, 'COMPLETED' => 1, 'CANCELLED' => 1]
+        ]);
+        exit;
+      }
+
       // --- DASHBOARD JOBS HANDLER ---
       if ($_GET['action'] === 'fetch_dashboard_jobs_diagnostic') {
         @ob_clean();
@@ -8589,6 +8697,32 @@ try {
         });
     };
 
+    window.seedDemoJobs = function () {
+      if (!confirm('Seed dummy repair jobs into this shop?')) return;
+      const btn = document.getElementById('seedDemoJobsBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Seeding...';
+      }
+      fetch('tenant-dashboard.php?action=seed_demo_jobs&_v=' + Date.now())
+        .then(r => r.json())
+        .then(data => {
+          if (data.status === 'success') {
+            showToast(data.message);
+            refreshJobOrders();
+          } else {
+            showToast(data.message || 'Could not seed dummy jobs.', 'error');
+          }
+        })
+        .catch(() => showToast('Could not reach the server.', 'error'))
+        .finally(() => {
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-database"></i> Seed Dummy Data';
+          }
+        });
+    };
+
     window.refreshMechanicHistory = function () {
       const body = document.getElementById('mechanicHistoryTable');
       if (!body) return;
@@ -9467,8 +9601,13 @@ try {
             <p style="color:var(--text-dim); font-size:0.9rem;">Track live progress of vehicles inside the
               shop.</p>
           </div>
-          <button class="btn-action" onclick="refreshJobOrders()"><i class="fas fa-sync"></i> Refresh
-            List</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+            <?php if (strtoupper($role) === 'OWNER') { ?>
+              <button id="seedDemoJobsBtn" class="btn-outline" onclick="seedDemoJobs()"><i class="fas fa-database"></i> Seed Dummy Data</button>
+            <?php } ?>
+            <button class="btn-action" onclick="refreshJobOrders()"><i class="fas fa-sync"></i> Refresh
+              List</button>
+          </div>
         </div>
 
         <!-- Job Tabs -->
