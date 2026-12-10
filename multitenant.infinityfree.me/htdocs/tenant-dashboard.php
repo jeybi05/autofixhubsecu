@@ -1555,38 +1555,63 @@ try {
           $bayIds[] = $bayId;
         }
 
+        $customerColumns = $db->query("SHOW COLUMNS FROM customers")->fetchAll(PDO::FETCH_COLUMN);
+        $vehicleColumns = $db->query("SHOW COLUMNS FROM vehicles")->fetchAll(PDO::FETCH_COLUMN);
         $jobRows = [
-          ['IN_PROGRESS', 'Juan Dela Cruz (Demo)', 'ABC 1234', 'Toyota Vios', $mechanicIds[0], $bayIds[0], 2850.00, 'Oil leak inspection and brake repair'],
-          ['PENDING', 'Maria Santos (Demo)', 'XYZ 5678', 'Honda Civic', null, null, 1200.00, 'Battery check and engine diagnostics'],
-          ['COMPLETED', 'Carlos Reyes (Demo)', 'LMN 9012', 'Mitsubishi Montero Sport', $mechanicIds[1], $bayIds[1], 4200.00, 'Air-conditioning repair completed'],
-          ['CANCELLED', 'Ana Mendoza (Demo)', 'PQR 3456', 'Ford Ranger', null, null, 950.00, 'Customer cancelled scheduled repair']
+          ['IN_PROGRESS', 'Juan Dela Cruz (Demo)', '09171234567', 'demo.juan@example.com', 'ABC 1234', 'Toyota', 'Vios', 2022, $mechanicIds[0], $bayIds[0], 2850.00, 'Oil leak inspection and brake repair'],
+          ['PENDING', 'Maria Santos (Demo)', '09181234567', 'demo.maria@example.com', 'XYZ 5678', 'Honda', 'Civic', 2021, null, null, 1200.00, 'Battery check and engine diagnostics'],
+          ['COMPLETED', 'Carlos Reyes (Demo)', '09191234567', 'demo.carlos@example.com', 'LMN 9012', 'Mitsubishi', 'Montero Sport', 2023, $mechanicIds[1], $bayIds[1], 4200.00, 'Air-conditioning repair completed'],
+          ['CANCELLED', 'Ana Mendoza (Demo)', '09201234567', 'demo.ana@example.com', 'PQR 3456', 'Ford', 'Ranger', 2020, null, null, 950.00, 'Customer cancelled scheduled repair']
         ];
 
         $jobColumns = $db->query("SHOW COLUMNS FROM repair_jobs")->fetchAll(PDO::FETCH_COLUMN);
         $created = 0;
         foreach ($jobRows as $jobRow) {
-          [$status, $customerName, $plateNo, $vehicleModel, $mechanicId, $bayId, $amount, $remarks] = $jobRow;
+          [$status, $customerName, $mobile, $email, $plateNo, $make, $model, $year, $mechanicId, $bayId, $amount, $remarks] = $jobRow;
+
+          $findCustomer = $db->prepare("SELECT customer_id FROM customers WHERE tenant_id = ? AND email = ? LIMIT 1");
+          $findCustomer->execute([$tenant_id, $email]);
+          $customerId = (int)$findCustomer->fetchColumn();
+          if (!$customerId) {
+            $customerInsertColumns = ['tenant_id', 'full_name', 'mobile', 'email', 'status'];
+            $customerPlaceholders = ['?', '?', '?', '?', "'ACTIVE'"];
+            $customerValues = [$tenant_id, $customerName, $mobile, $email];
+            if (in_array('password_hash', $customerColumns, true)) {
+              $customerInsertColumns[] = 'password_hash';
+              $customerPlaceholders[] = '?';
+              $customerValues[] = password_hash('DemoPass123!', PASSWORD_BCRYPT);
+            }
+            $customerSql = "INSERT INTO customers (" . implode(', ', $customerInsertColumns) . ") VALUES (" . implode(', ', $customerPlaceholders) . ")";
+            $insertCustomer = $db->prepare($customerSql);
+            $insertCustomer->execute($customerValues);
+            $customerId = (int)$db->lastInsertId();
+          }
+
+          $findVehicle = $db->prepare("SELECT vehicle_id FROM vehicles WHERE tenant_id = ? AND plate_no = ? LIMIT 1");
+          $findVehicle->execute([$tenant_id, $plateNo]);
+          $vehicleId = (int)$findVehicle->fetchColumn();
+          if (!$vehicleId) {
+            $vehicleInsertColumns = ['tenant_id', 'customer_id', 'plate_no', 'make', 'model'];
+            $vehiclePlaceholders = ['?', '?', '?', '?', '?'];
+            $vehicleValues = [$tenant_id, $customerId, $plateNo, $make, $model];
+            if (in_array('year_model', $vehicleColumns, true)) {
+              $vehicleInsertColumns[] = 'year_model';
+              $vehiclePlaceholders[] = '?';
+              $vehicleValues[] = $year;
+            } elseif (in_array('year', $vehicleColumns, true)) {
+              $vehicleInsertColumns[] = 'year';
+              $vehiclePlaceholders[] = '?';
+              $vehicleValues[] = $year;
+            }
+            $vehicleSql = "INSERT INTO vehicles (" . implode(', ', $vehicleInsertColumns) . ") VALUES (" . implode(', ', $vehiclePlaceholders) . ")";
+            $insertVehicle = $db->prepare($vehicleSql);
+            $insertVehicle->execute($vehicleValues);
+            $vehicleId = (int)$db->lastInsertId();
+          }
 
           $columns = ['tenant_id', 'customer_id', 'vehicle_id', 'service_id', 'mechanic_id', 'bay_id', 'status', 'total_amount', 'notes', 'created_at', 'updated_at'];
-          $placeholders = ['?', 'NULL', 'NULL', '?', '?', '?', '?', '?', '?', 'NOW()', 'NOW()'];
-          $values = [$tenant_id, $serviceId, $mechanicId, $bayId, $status, $amount];
-          $values[] = 'Demo seed:' . $remarks;
-
-          if (in_array('walkin_name', $jobColumns, true)) {
-            $columns[] = 'walkin_name';
-            $placeholders[] = '?';
-            $values[] = $customerName;
-          }
-          if (in_array('walkin_plate', $jobColumns, true)) {
-            $columns[] = 'walkin_plate';
-            $placeholders[] = '?';
-            $values[] = $plateNo;
-          }
-          if (in_array('walkin_model', $jobColumns, true)) {
-            $columns[] = 'walkin_model';
-            $placeholders[] = '?';
-            $values[] = $vehicleModel;
-          }
+          $placeholders = ['?', '?', '?', '?', '?', '?', '?', '?', '?', 'NOW()', 'NOW()'];
+          $values = [$tenant_id, $customerId, $vehicleId, $serviceId, $mechanicId, $bayId, $status, $amount, 'Demo seed:' . $remarks];
           if (in_array('payment_status', $jobColumns, true)) {
             $columns[] = 'payment_status';
             $placeholders[] = "'UNPAID'";
